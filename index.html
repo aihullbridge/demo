@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Hullbridge L1 — 60-Second IT Helpdesk Sandbox Demo</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --border: #283548;
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dim: rgba(56, 189, 248, 0.12);
+    --ok: #22c55e;
+    --ok-dim: rgba(34, 197, 94, 0.14);
+    --warn: #f59e0b;
+    --warn-dim: rgba(245, 158, 11, 0.14);
+    --bad: #ef4444;
+    --bad-dim: rgba(239, 68, 68, 0.16);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%);
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 28px 20px 56px; }
+  .topbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+  }
+  .brand { font-weight: 700; letter-spacing: -0.01em; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .tag {
+    font-size: 0.78rem; color: var(--accent); background: var(--accent-dim);
+    border: 1px solid rgba(56, 189, 248, 0.25); padding: 4px 10px; border-radius: 999px; font-weight: 600;
+  }
+  h1 { font-size: clamp(1.55rem, 3vw, 2.15rem); line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.02em; }
+  .lead { color: var(--muted); font-size: 1rem; max-width: 720px; margin: 0 0 22px; }
+  .trust-strip {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px;
+  }
+  .trust-pill {
+    font-size: 0.8rem; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px; margin-bottom: 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  }
+  .step-label {
+    font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--accent); font-weight: 700; margin-bottom: 6px;
+  }
+  h2 { font-size: 1.15rem; margin: 0 0 14px; font-weight: 700; }
+  .ticket-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;
+  }
+  .ticket-btn {
+    cursor: pointer; text-align: left; padding: 14px; border-radius: 10px;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--ink);
+    transition: border-color 0.15s, transform 0.1s, background 0.15s;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .ticket-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .ticket-btn.active {
+    border-color: var(--accent); background: rgba(56, 189, 248, 0.1);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .ticket-meta { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .ticket-title { font-size: 0.92rem; font-weight: 600; }
+  .custom-box { margin-top: 14px; }
+  .custom-box label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+  textarea {
+    width: 100%; min-height: 68px; resize: vertical; padding: 11px 13px;
+    border-radius: 10px; border: 1px solid var(--border); background: #0b1120;
+    color: var(--ink); font: inherit; font-size: 0.92rem;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  .actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+  .btn-primary {
+    cursor: pointer; border: none; border-radius: 10px; padding: 12px 22px;
+    background: var(--accent); color: #0b1120; font-weight: 700; font-size: 0.95rem;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
+  .btn-secondary {
+    cursor: pointer; border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 12px; background: var(--surface-2); color: var(--ink);
+    font-size: 0.8rem; font-weight: 600;
+  }
+  .btn-secondary:hover { border-color: var(--accent); }
+  .progress-bar {
+    display: none; margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+    background: #0b1120; border: 1px solid var(--border); font-size: 0.86rem; color: var(--accent);
+  }
+  .progress-bar.show { display: flex; align-items: center; gap: 10px; }
+  .spinner {
+    width: 16px; height: 16px; border: 2px solid rgba(56, 189, 248, 0.25);
+    border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hidden { display: none; }
+  .triage-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;
+    margin-bottom: 18px;
+  }
+  .triage-item {
+    background: #0b1120; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+  }
+  .triage-k { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .triage-v { font-size: 0.95rem; font-weight: 700; margin-top: 4px; }
+  .pill {
+    display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+  }
+  .P1 { background: var(--bad-dim); color: #fca5a5; border: 1px solid var(--bad); }
+  .P2 { background: var(--warn-dim); color: #fcd34d; border: 1px solid var(--warn); }
+  .P3 { background: var(--ok-dim); color: #86efac; border: 1px solid var(--ok); }
+  .panel-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px;
+  }
+  pre {
+    margin: 0; white-space: pre-wrap; word-break: break-word;
+    background: #0b1120; border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem; line-height: 1.55; color: #e2e8f0;
+  }
+  .reply-box {
+    background: #0b1120; border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px; white-space: pre-wrap; font-size: 0.93rem; color: var(--ink);
+  }
+  .gate {
+    margin-top: 18px; border: 1.5px dashed var(--warn); background: rgba(245, 158, 11, 0.05);
+    border-radius: 12px; padding: 16px; transition: border-color 0.2s, background 0.2s;
+  }
+  .gate.approved {
+    border-style: solid; border-color: var(--ok); background: rgba(34, 197, 94, 0.07);
+  }
+  .badge-warn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--warn); color: #0b1120; font-weight: 800;
+    font-size: 0.76rem; padding: 4px 10px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .gate.approved .badge-warn { background: var(--ok); }
+  .gate-foot {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-top: 12px; font-size: 0.82rem; color: var(--muted);
+  }
+  .pricing-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0;
+  }
+  .tier {
+    background: #0b1120; border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+  }
+  .tier.featured { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35); }
+  .tier-name { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+  .tier-price { font-size: 1.65rem; font-weight: 800; color: var(--ink); margin: 4px 0 8px; }
+  .tier-price span { font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+  .tier ul { margin: 0; padding-left: 18px; font-size: 0.86rem; color: var(--muted); }
+  .tier li { margin-bottom: 4px; }
+  .cta-bar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+    margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);
+  }
+  .btn-cta {
+    display: inline-block; background: var(--ok); color: #052e16; font-weight: 800;
+    padding: 13px 22px; border-radius: 10px; text-decoration: none; font-size: 0.95rem;
+  }
+  .btn-cta:hover { opacity: 0.92; }
+  footer { font-size: 0.78rem; color: var(--muted); text-align: center; margin-top: 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand"><span class="brand-dot"></span> AI Hullbridge L1</div>
+    <span class="tag">60-Second Interactive Sandbox · No Login Required</span>
+  </div>
+
+  <h1>See your L1 IT helpdesk agent triage a real UK SME ticket in 60 seconds</h1>
+  <p class="lead">
+    Built for UK SMEs (10–75 staff) on Microsoft 365 or Google Workspace. Strict <strong>"Read &amp; Guide"</strong> security boundary on Day 1: the agent resolves common L1 issues 24/7 and drafts exact admin commands — <strong>zero autonomous tenant changes</strong> without human approval.
+  </p>
+
+  <div class="trust-strip">
+    <span class="trust-pill">🔒 Read &amp; Guide · Human Approval Gate</span>
+    <span class="trust-pill">🇬🇧 UK/EU Data Residency</span>
+    <span class="trust-pill">⏱️ 24/7 AI L1 · Next-Business-Day Human L2</span>
+    <span class="trust-pill">📦 Microsoft 365 + Google Workspace</span>
+  </div>
+
+  <section class="card">
+    <div class="step-label">Step 1 · Choose or type a ticket</div>
+    <h2>Pick a realistic UK SME IT support request</h2>
+    <div class="ticket-grid" id="ticketGrid"></div>
+
+    <div class="custom-box">
+      <label for="customTicket">Or enter your own L1 support ticket (runs locally in your browser — nothing is sent externally):</label>
+      <textarea id="customTicket" placeholder="e.g. New starter joining Monday needs M365 licence and access to the Accounts shared mailbox…"></textarea>
+    </div>
+
+    <div class="actions-row">
+      <button class="btn-primary" id="runBtn">Run AI Hullbridge L1 Agent ▶</button>
+      <span style="font-size:0.82rem;color:var(--muted);">Simulated live triage · ~1.5s</span>
+    </div>
+
+    <div class="progress-bar" id="progressBar">
+      <div class="spinner"></div>
+      <span id="progressText">Reading client knowledge base…</span>
+    </div>
+  </section>
+
+  <section class="card hidden" id="outputCard">
+    <div class="step-label">Step 2 · Real-time agent output</div>
+    <h2>Triage classification</h2>
+    <div class="triage-grid" id="triageGrid"></div>
+
+    <div class="panel-head">
+      <h2 style="margin:0;">Instant staff reply (plain English)</h2>
+      <button class="btn-secondary" id="copyReplyBtn">Copy reply</button>
+    </div>
+    <div class="reply-box" id="replyBox"></div>
+
+    <div class="gate" id="approvalGate">
+      <div class="panel-head">
+        <span class="badge-warn" id="gateBadge">🔒 Human Approval Required</span>
+        <button class="btn-secondary" id="copyAdminBtn">Copy admin draft</button>
+      </div>
+      <p style="margin:6px 0 10px;font-size:0.85rem;color:var(--muted);">
+        <strong>Read &amp; Guide Boundary:</strong> The agent drafted the exact admin steps below and paused. No live Microsoft 365 or Google Workspace changes ever execute automatically.
+      </p>
+      <pre id="adminDraft"></pre>
+      <div class="gate-foot">
+        <span id="gateStatus">Status: Awaiting nominated IT approver click-approval.</span>
+        <button class="btn-secondary" id="approveBtn">Simulate Human Approval ✓</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="step-label">Step 3 · Transparent UK SME Pricing</div>
+    <h2>Start with a fixed-scope 14-day pilot — no hard sell, no lock-in</h2>
+    <div class="pricing-grid">
+      <div class="tier featured">
+        <div class="tier-name">14-Day Paid Pilot</div>
+        <div class="tier-price">£495 <span>one-off</span></div>
+        <ul>
+          <li>Setup + custom SME knowledge base</li>
+          <li>14 days live 24/7 L1 ticket triage</li>
+          <li>Read &amp; Guide admin drafts included</li>
+        </ul>
+      </div>
+      <div class="tier">
+        <div class="tier-name">Starter Retainer</div>
+        <div class="tier-price">£750 <span>/ month</span></div>
+        <ul>
+          <li>Up to 35 staff (M365 or Google)</li>
+          <li>24/7 L1 agent + next-business-day L2</li>
+          <li>Monthly knowledge-base tuning</li>
+        </ul>
+      </div>
+      <div class="tier">
+        <div class="tier-name">Growth Retainer</div>
+        <div class="tier-price">£1,000 <span>/ month</span></div>
+        <ul>
+          <li>Up to 75 staff (M365 or Google)</li>
+          <li>Priority daily human escalation block</li>
+          <li>Monthly IT health &amp; ticket summary</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cta-bar">
+      <div style="font-size:0.86rem;color:var(--muted);max-width:520px;">
+        <strong>100% remote, async-first.</strong> Request a 14-day pilot by email — we'll send a 1-page scope sheet with zero obligation.
+      </div>
+      <a class="btn-cta" id="ctaLink" href="#">Book a 14-Day Pilot (£495) →</a>
+    </div>
+  </section>
+
+  <footer>
+    © 2026 AI Hullbridge · Sandbox responses are illustrative examples; no data leaves your browser.
+  </footer>
+</div>
+
+<script>
+const CONTACT_EMAIL = "aihullbridge@pm.me";
+
+const TICKETS = [
+  {
+    id: "onboarding",
+    platform: "Microsoft 365",
+    title: "New starter needs M365 + shared mailbox",
+    priority: "P2",
+    category: "Onboarding / Access",
+    eta: "Drafted in 3 min · Ready for approval",
+    sla: "Same business day",
+    reply: `Hi Sarah,
+
+Thanks for letting us know Tom Hughes is starting on Monday. We've prepared his Microsoft 365 account request and access to the Sales shared mailbox.
+
+For security, your nominated IT approver just needs to click approve — once confirmed, Tom's sign-in details will be sent ahead of 08:30 on Monday. On day one he'll be prompted to set up the Microsoft Authenticator app (takes about 2 minutes).
+
+If he also needs Teams channel access or a specific licence add-on, just reply here and we'll include it.`,
+    admin: `# READ & GUIDE DRAFT — DO NOT EXECUTE WITHOUT HUMAN APPROVAL
+# Target: Microsoft 365 (Entra ID + Exchange Online)
+# Ticket: New starter onboarding — Tom Hughes
+
+# 1. Create Entra ID user (force password change at first sign-in)
+New-MgUser -DisplayName "Tom Hughes" \`
+  -UserPrincipalName "tom.hughes@clientdomain.co.uk" \`
+  -MailNickname "tomhughes" -AccountEnabled \`
+  -PasswordProfile @{ ForceChangePasswordNextSignIn = $true; Password = "<Generate-16Char-Temp>" }
+
+# 2. Assign Microsoft 365 Business Standard licence
+Set-MgUserLicense -UserId "tom.hughes@clientdomain.co.uk" \`
+  -AddLicenses @{ SkuId = "<M365_BUSINESS_STANDARD_SKU>" } -RemoveLicenses @()
+
+# 3. Grant FullAccess + SendAs to Sales shared mailbox
+Add-MailboxPermission -Identity "sales@clientdomain.co.uk" \`
+  -User "tom.hughes@clientdomain.co.uk" -AccessRights FullAccess -AutoMapping $true`
+  },
+  {
+    id: "mfa",
+    platform: "Microsoft 365",
+    title: "Locked out of MFA on Outlook (new phone)",
+    priority: "P1",
+    category: "Access / Security",
+    eta: "Guided now · Reset within 1 business hour",
+    sla: "Priority human check",
+    reply: `Hi James,
+
+Sorry you're locked out of Outlook — switching phones is the most common reason this happens, as the Microsoft Authenticator app stays tied to your old device.
+
+For your company's security, a human approver must verify your identity before we trigger an MFA re-registration. We've flagged this as P1 and prepared the reset steps for your IT approver.
+
+Quick check while you wait: if you still have your old phone on Wi-Fi, you can approve one last sign-in from it. Otherwise, we'll message you as soon as the reset is approved.`,
+    admin: `# READ & GUIDE DRAFT — IDENTITY VERIFICATION REQUIRED FIRST
+# Target: Microsoft Entra ID (MFA Reset)
+# Security Gate: Verify user via known UK mobile / manager confirmation before approving
+
+# 1. Inspect existing authentication methods (read-only)
+Get-MgUserAuthenticationMethod -UserId "james.patel@clientdomain.co.uk"
+
+# 2. Trigger MFA re-registration in Entra admin centre:
+#    Entra > Users > James Patel > Authentication methods > "Require re-register MFA"
+
+# 3. Revoke active refresh tokens after re-registration
+Revoke-MgUserSignInSession -UserId "james.patel@clientdomain.co.uk"`
+  },
+  {
+    id: "vpn",
+    platform: "Windows 11 / Network",
+    title: "VPN not connecting on Windows 11",
+    priority: "P2",
+    category: "Connectivity / Remote Work",
+    eta: "Instant guided fix · L2 if unresolved",
+    sla: "Next business day L2",
+    reply: `Hi Priya,
+
+Let's run through three quick checks that fix around 80% of Windows 11 VPN drops:
+
+1. Confirm normal internet works (open bbc.co.uk in your browser).
+2. Fully quit the VPN app from the system tray (bottom-right arrow ^), reopen it, and sign in again.
+3. Restart your laptop (not Shut Down — click Start > Power > Restart), as recent Windows updates often require a full reboot for the VPN adapter.
+
+If it still won't connect, reply "still stuck" with any error message you see — we've already attached a diagnostic checklist so a human engineer can pick it up cleanly.`,
+    admin: `# READ & GUIDE DIAGNOSTIC CHECKLIST (NO TENANT WRITES)
+# Target: Windows 11 Endpoint / VPN Client
+
+# 1. Verify active network adapter & DNS resolution
+Get-NetAdapter | Where-Object Status -eq "Up"
+Test-NetConnection -ComputerName "vpn.clientdomain.co.uk" -Port 443
+
+# 2. Check Windows Event Viewer > Applications and Services Logs > Microsoft > Windows > RasClient
+# 3. Confirm VPN client version matches gateway requirement
+# 4. If device certificate expired: queue Intune profile sync (requires IT approval)`
+  },
+  {
+    id: "gdrive",
+    platform: "Google Workspace",
+    title: "Shared Drive permissions request (Finance)",
+    priority: "P3",
+    category: "Permissions / Governance",
+    eta: "Routed to Drive manager · Next business day",
+    sla: "Next business day",
+    reply: `Hi Emma,
+
+We've logged your request for edit access to the "Finance 2027" Shared Drive.
+
+Because this drive holds financial records, company policy requires sign-off from the Drive manager (David) before permissions are changed. We've drafted the exact access change and sent it to David for one-click approval.
+
+As soon as he approves, Google will email you and the folder will appear under Shared Drives automatically.`,
+    admin: `# READ & GUIDE DRAFT — DRIVE MANAGER APPROVAL REQUIRED
+# Target: Google Workspace Admin Console / Shared Drives
+# Audit Reference: HB-L1-2026-1042
+
+# 1. Confirm approval from Drive Manager (david@clientdomain.co.uk)
+# 2. Google Admin Console > Apps > Google Workspace > Drive and Docs > Manage shared drives
+# 3. Select "Finance 2027" > Manage members > Add:
+#      User: emma@clientdomain.co.uk
+#      Role: Content manager (NOT Manager — least privilege)
+# 4. Verify audit log: Reporting > Audit and investigation > Drive log events`
+  }
+];
+
+let selectedIdx = 0;
+const grid = document.getElementById("ticketGrid");
+const customInput = document.getElementById("customTicket");
+const progressBar = document.getElementById("progressBar");
+const progressText = document.getElementById("progressText");
+const outputCard = document.getElementById("outputCard");
+const triageGrid = document.getElementById("triageGrid");
+const replyBox = document.getElementById("replyBox");
+const adminDraft = document.getElementById("adminDraft");
+const approvalGate = document.getElementById("approvalGate");
+const gateBadge = document.getElementById("gateBadge");
+const gateStatus = document.getElementById("gateStatus");
+const approveBtn = document.getElementById("approveBtn");
+
+function renderButtons() {
+  grid.innerHTML = "";
+  TICKETS.forEach((t, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ticket-btn" + (i === selectedIdx ? " active" : "");
+    btn.innerHTML = `<span class="ticket-meta">${t.platform} · ${t.priority}</span><span class="ticket-title">${t.title}</span>`;
+    btn.onclick = () => {
+      selectedIdx = i;
+      customInput.value = "";
+      renderButtons();
+    };
+    grid.appendChild(btn);
+  });
+}
+renderButtons();
+
+function buildCustomTicket(text) {
+  const lower = text.toLowerCase();
+  if (lower.includes("mfa") || lower.includes("authenticator") || lower.includes("locked")) {
+    return { ...TICKETS[1], title: text };
+  }
+  if (lower.includes("vpn") || lower.includes("wifi") || lower.includes("wi-fi")) {
+    return { ...TICKETS[2], title: text };
+  }
+  if (lower.includes("drive") || lower.includes("google") || lower.includes("folder")) {
+    return { ...TICKETS[3], title: text };
+  }
+  return {
+    platform: "M365 / Google Workspace",
+    title: text,
+    priority: "P3",
+    category: "General L1 Support",
+    eta: "Guided fix now · Next-business-day L2",
+    sla: "Next business day",
+    reply: `Hi there,
+
+Thanks for logging this: "${text}".
+
+We've categorised this as a standard L1 request. As a quick first step, please restart the affected app or device and confirm whether the issue happens on another browser or network.
+
+If that doesn't clear it, reply with a screenshot of any error message and a human engineer will pick it up by the next business day with a full summary already prepared.`,
+    admin: `# READ & GUIDE DRAFT — NO AUTONOMOUS CHANGES
+# Custom Ticket: ${text}
+# Auto-triage: Priority P3 · Category: General L1 Support
+
+# Suggested L2 Handover Checklist:
+# 1. Confirm affected user UPN / email and device OS
+# 2. Check M365 Service Health / Google Workspace Status Dashboard
+# 3. Review user's recent sign-in or app error logs (read-only)
+# 4. Draft remediation command for human approval before applying`
+  };
+}
+
+function resetGate() {
+  approvalGate.classList.remove("approved");
+  gateBadge.textContent = "🔒 Human Approval Required";
+  gateStatus.textContent = "Status: Awaiting nominated IT approver click-approval.";
+  approveBtn.textContent = "Simulate Human Approval ✓";
+}
+
+document.getElementById("runBtn").onclick = () => {
+  const custom = customInput.value.trim();
+  const ticket = custom ? buildCustomTicket(custom) : TICKETS[selectedIdx];
+  outputCard.classList.add("hidden");
+  progressBar.classList.add("show");
+  const steps = [
+    "Reading client SME knowledge base…",
+    "Classifying priority, platform & SLA…",
+    "Drafting plain-English staff reply & Read & Guide admin steps…"
+  ];
+  let step = 0;
+  progressText.textContent = steps[0];
+  const timer = setInterval(() => {
+    step++;
+    if (step < steps.length) {
+      progressText.textContent = steps[step];
+    } else {
+      clearInterval(timer);
+      progressBar.classList.remove("show");
+      triageGrid.innerHTML = `
+        <div class="triage-item"><div class="triage-k">Priority</div><div class="triage-v"><span class="pill ${ticket.priority}">${ticket.priority}</span></div></div>
+        <div class="triage-item"><div class="triage-k">Category</div><div class="triage-v">${ticket.category}</div></div>
+        <div class="triage-item"><div class="triage-k">Platform</div><div class="triage-v">${ticket.platform}</div></div>
+        <div class="triage-item"><div class="triage-k">Estimated Resolution</div><div class="triage-v">${ticket.eta}</div></div>
+      `;
+      replyBox.textContent = ticket.reply;
+      adminDraft.textContent = ticket.admin;
+      resetGate();
+      outputCard.classList.remove("hidden");
+      outputCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, 450);
+};
+
+approveBtn.onclick = () => {
+  const isApproved = approvalGate.classList.toggle("approved");
+  if (isApproved) {
+    gateBadge.textContent = "✓ Approved by Human (Sandbox)";
+    gateStatus.textContent = "Simulated approval logged with timestamp & audit ID. (No live commands run in sandbox.)";
+    approveBtn.textContent = "Reset Approval Gate";
+  } else {
+    resetGate();
+  }
+};
+
+function copyText(text, btn) {
+  navigator.clipboard?.writeText(text);
+  const old = btn.textContent;
+  btn.textContent = "Copied ✓";
+  setTimeout(() => (btn.textContent = old), 1400);
+}
+document.getElementById("copyReplyBtn").onclick = (e) => copyText(replyBox.textContent, e.target);
+document.getElementById("copyAdminBtn").onclick = (e) => copyText(adminDraft.textContent, e.target);
+
+const campaign = new URLSearchParams(window.location.search).get("c") || "AH001";
+document.getElementById("ctaLink").href =
+  `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`AI Hullbridge L1 — 14-Day Pilot Enquiry [${campaign}]`)}&body=${encodeURIComponent("Hi,\n\nI just tried the 60-second AI Hullbridge L1 sandbox demo and would like the 1-page scope sheet for the £495 14-day pilot.\n\nCompany size (approx. staff):\nPlatform (M365 / Google Workspace):\n")}`;
+</script>
+</body>
+</html>
