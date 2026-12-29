@@ -29,6 +29,31 @@
     --radius: 12px;
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
     --shadow-md: 0 8px 24px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+    --pane-bg: #fcfdff;
+  }
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-subtle: #1e293b;
+    --border: #1f2937;
+    --border-strong: #334155;
+    --ink: #f1f5f9;
+    --ink-2: #cbd5e1;
+    --muted: #94a3b8;
+    --brand: #3b82f6;
+    --brand-hover: #2563eb;
+    --brand-soft: rgba(59, 130, 246, 0.14);
+    --ok: #4ade80;
+    --ok-bg: rgba(34, 197, 94, 0.12);
+    --ok-border: rgba(34, 197, 94, 0.35);
+    --warn: #fbbf24;
+    --warn-bg: rgba(245, 158, 11, 0.12);
+    --warn-border: rgba(245, 158, 11, 0.35);
+    --bad: #f87171;
+    --bad-bg: rgba(239, 68, 68, 0.14);
+    --bad-border: rgba(239, 68, 68, 0.35);
+    --pane-bg: #0f172a;
+    --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
   }
   * { box-sizing: border-box; }
   body {
@@ -164,7 +189,7 @@
   /* Left Queue Pane */
   .queue-pane {
     border-right: 1px solid var(--border);
-    background: #fcfdff;
+    background: var(--pane-bg);
     display: flex;
     flex-direction: column;
   }
@@ -324,7 +349,7 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 15px 16px;
-    background: #fcfdff;
+    background: var(--pane-bg);
   }
   .msg-head {
     display: flex;
@@ -553,6 +578,65 @@
     color: var(--muted);
   }
   .hidden { display: none !important; }
+  .theme-btn {
+    cursor: pointer;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 7px 11px;
+    border-radius: 8px;
+  }
+  .theme-btn:hover { border-color: var(--brand); color: var(--brand); }
+  .queue-tools {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .search-input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.82rem;
+  }
+  .search-input:focus { outline: none; border-color: var(--brand); }
+  .filter-tabs { display: flex; gap: 4px; }
+  .filter-tab {
+    flex: 1;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+  .filter-tab.active {
+    background: var(--brand-soft);
+    color: var(--brand);
+    border-color: #93c5fd;
+  }
+  .ai-card-foot {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--pane-bg);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .sent-badge { color: var(--ok); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -565,6 +649,7 @@
   </div>
   <div class="header-right">
     <span>UK SMEs (10–75 staff) · M365 &amp; Google Workspace</span>
+    <button class="theme-btn" id="themeToggle" type="button">🌙 Dark</button>
     <a class="btn-top" id="topCta" href="#">Request £495 Pilot Scope →</a>
   </div>
 </header>
@@ -588,6 +673,14 @@
       <div class="queue-head">
         <span class="queue-title">Open Queue (<span id="queueCount">4</span>)</span>
         <button class="btn-new" id="newTicketBtn" type="button">+ New Ticket</button>
+      </div>
+      <div class="queue-tools">
+        <input class="search-input" id="queueSearch" type="search" placeholder="Search tickets, ID, or user…">
+        <div class="filter-tabs" id="filterTabs">
+          <button class="filter-tab active" data-filter="all" type="button">All</button>
+          <button class="filter-tab" data-filter="pending" type="button">Pending</button>
+          <button class="filter-tab" data-filter="approved" type="button">Approved</button>
+        </div>
       </div>
       <div class="queue-list" id="queueList"></div>
     </aside>
@@ -642,6 +735,10 @@
             <button class="btn-ghost" id="copyReplyBtn" type="button">Copy reply</button>
           </div>
           <div class="ai-card-body" id="tReply"></div>
+          <div class="ai-card-foot">
+            <span id="replyStatus">Draft ready for review before sending.</span>
+            <button class="btn-primary" id="sendReplyBtn" type="button">Send Reply to Requester</button>
+          </div>
         </div>
 
         <!-- Read & Guide Admin Gate -->
@@ -850,6 +947,8 @@ Test-NetConnection -ComputerName "vpn.clientdomain.co.uk" -Port 443
 ];
 
 let activeIdx = 0;
+let searchQuery = "";
+let activeFilter = "all";
 
 const queueList = document.getElementById("queueList");
 const queueCount = document.getElementById("queueCount");
@@ -859,11 +958,26 @@ const traceBox = document.getElementById("traceBox");
 const traceText = document.getElementById("traceText");
 const aiReplyCard = document.getElementById("aiReplyCard");
 const gateCard = document.getElementById("gateCard");
+const replyStatus = document.getElementById("replyStatus");
+const sendReplyBtn = document.getElementById("sendReplyBtn");
 
 function renderQueue() {
-  queueCount.textContent = TICKETS.length;
+  const filtered = TICKETS.map((t, i) => ({ t, i })).filter(({ t }) => {
+    if (activeFilter === "pending" && t.approved) return false;
+    if (activeFilter === "approved" && !t.approved) return false;
+    if (searchQuery) {
+      const hay = `${t.id} ${t.subject} ${t.requester} ${t.platform}`.toLowerCase();
+      if (!hay.includes(searchQuery)) return false;
+    }
+    return true;
+  });
+  queueCount.textContent = filtered.length;
   queueList.innerHTML = "";
-  TICKETS.forEach((t, i) => {
+  if (!filtered.length) {
+    queueList.innerHTML = `<div style="padding:18px 12px;font-size:0.82rem;color:var(--muted);text-align:center;">No matching tickets.</div>`;
+    return;
+  }
+  filtered.forEach(({ t, i }) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "q-item" + (i === activeIdx ? " active" : "");
@@ -903,6 +1017,14 @@ function renderTicketDetails(t) {
   document.getElementById("mPlatform").textContent = t.platform;
   document.getElementById("mSla").textContent = t.sla;
   document.getElementById("mSaved").textContent = t.saved;
+
+  if (t.replySent) {
+    replyStatus.innerHTML = `<span class="sent-badge">✓ Sent to ${t.requester.split(" (")[0]} · Just now (Sandbox)</span>`;
+    sendReplyBtn.textContent = "Reset Draft";
+  } else {
+    replyStatus.textContent = "Draft ready for review before sending.";
+    sendReplyBtn.textContent = "Send Reply to Requester";
+  }
 
   const statusPill = document.getElementById("tStatusPill");
   const gateTitle = document.getElementById("gateTitle");
@@ -952,6 +1074,31 @@ document.getElementById("approveBtn").onclick = () => {
   TICKETS[activeIdx].approved = !TICKETS[activeIdx].approved;
   renderQueue();
   renderTicketDetails(TICKETS[activeIdx]);
+};
+
+sendReplyBtn.onclick = () => {
+  TICKETS[activeIdx].replySent = !TICKETS[activeIdx].replySent;
+  renderTicketDetails(TICKETS[activeIdx]);
+};
+
+document.getElementById("queueSearch").oninput = (e) => {
+  searchQuery = e.target.value.trim().toLowerCase();
+  renderQueue();
+};
+
+document.getElementById("filterTabs").onclick = (e) => {
+  const btn = e.target.closest(".filter-tab");
+  if (!btn) return;
+  activeFilter = btn.dataset.filter;
+  document.querySelectorAll(".filter-tab").forEach((b) => b.classList.toggle("active", b === btn));
+  renderQueue();
+};
+
+const themeToggle = document.getElementById("themeToggle");
+themeToggle.onclick = () => {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "light" : "dark");
+  themeToggle.textContent = isDark ? "🌙 Dark" : "☀️ Light";
 };
 
 document.getElementById("newTicketBtn").onclick = () => {
